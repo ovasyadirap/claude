@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daftar Tugas Harian</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f4f5f7;
+      color: #222;
+      margin: 0;
+      padding: 2rem 1rem;
+    }
+    main {
+      max-width: 480px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 8px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+    h1 {
+      font-size: 1.5rem;
+      margin-top: 0;
+    }
+    form {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 0.5rem;
+      font-size: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    button {
+      padding: 0.5rem 0.9rem;
+      font-size: 1rem;
+      border: none;
+      border-radius: 4px;
+      background: #2563eb;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #1d4ed8;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    li {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid #eee;
+    }
+    li span {
+      flex: 1;
+      word-break: break-word;
+    }
+    li.selesai span {
+      text-decoration: line-through;
+      color: #888;
+    }
+    .hapus {
+      background: #dc2626;
+    }
+    .hapus:hover {
+      background: #b91c1c;
+    }
+    .kosong {
+      color: #888;
+      text-align: center;
+      padding: 1rem 0;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Daftar Tugas Harian</h1>
+    <form id="form-tambah">
+      <input type="text" id="input-tugas" placeholder="Tambah tugas baru..." required autocomplete="off">
+      <button type="submit">Tambah</button>
+    </form>
+    <ul id="daftar"></ul>
+    <p class="kosong" id="kosong">Belum ada tugas.</p>
+  </main>
+
+  <script>
+    const KUNCI = 'daftar-tugas-harian';
+    const form = document.getElementById('form-tambah');
+    const input = document.getElementById('input-tugas');
+    const daftar = document.getElementById('daftar');
+    const kosong = document.getElementById('kosong');
+
+    function muatTugas() {
+      try {
+        const data = JSON.parse(localStorage.getItem(KUNCI));
+        return Array.isArray(data) ? data : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function simpanTugas() {
+      try {
+        localStorage.setItem(KUNCI, JSON.stringify(tugas));
+      } catch (e) {
+        // Penyimpanan tidak tersedia; tugas tetap ada selama halaman terbuka.
+      }
+    }
+
+    let tugas = muatTugas();
+
+    function render() {
+      daftar.textContent = '';
+
+      tugas.forEach((item) => {
+        const li = document.createElement('li');
+        if (item.selesai) li.classList.add('selesai');
+
+        const cek = document.createElement('input');
+        cek.type = 'checkbox';
+        cek.checked = item.selesai;
+        cek.addEventListener('change', () => {
+          item.selesai = cek.checked;
+          simpanTugas();
+          render();
+        });
+
+        const teks = document.createElement('span');
+        teks.textContent = item.teks;
+
+        const hapus = document.createElement('button');
+        hapus.type = 'button';
+        hapus.className = 'hapus';
+        hapus.textContent = 'Hapus';
+        hapus.addEventListener('click', () => {
+          tugas = tugas.filter((t) => t.id !== item.id);
+          simpanTugas();
+          render();
+        });
+
+        li.append(cek, teks, hapus);
+        daftar.appendChild(li);
+      });
+
+      kosong.hidden = tugas.length > 0;
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const teks = input.value.trim();
+      if (!teks) return;
+
+      tugas.push({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+        teks: teks,
+        selesai: false
+      });
+      simpanTugas();
+      input.value = '';
+      render();
+      input.focus();
+    });
+
+    render();
+  </script>
+</body>
+</html>
